@@ -4,7 +4,22 @@ A small OpenGL shader compatibility fix for *The Chronicles of Riddick: Assault 
 
 Tested in-game on an NVIDIA GeForce RTX 4070 SUPER in November 2026. Other hardware and driver combinations have not yet been verified.
 
-## Install — replace one file
+## Portable Windows patcher (v1.1.0 development build)
+
+If the game already runs correctly, the fix is optional. Close the game before changing the shader.
+
+1. Download this branch with **Code → Download ZIP** and extract it.
+2. Open [installer](./installer) and double-click **RUN_PATCHER.cmd**. Check the path, especially if both Steam and GOG copies are installed.
+3. Press **B** to select `System\GL\HLInclude_GLSL.xrg` manually if needed. You can also drag the game folder onto the launcher.
+4. Choose **1** to install or **2** to restore. Type **Y** to confirm.
+
+The patcher keeps one verified `HLInclude_GLSL.xrg.bak` alongside the shader and reuses it across installs and restores. If the backup is missing, it can reverse either supported fix and verify the reconstructed original against its SHA-256. Choose **1** on an already patched file to recreate a missing backup without changing the live shader.
+
+The shader must still exist. Unknown edits and invalid backups stop the operation. See [the patcher guide](./installer/README.txt) for recovery details.
+
+The launcher uses Windows PowerShell 5.1. The [automated tests](./tests/Patcher.Tests.ps1) run on temporary files. The Windows launcher, game detection and file picker still need Windows testing.
+
+## Manual installation — replace one file
 
 Download **[HLInclude_GLSL.xrg](./HLInclude_GLSL.xrg)** from this repository (open the file, then select **Download raw file**).
 
@@ -57,9 +72,9 @@ The working theory is that replacing unconditional helper functions with macros 
 
 This is a compatibility change, not a graphics enhancement.
 
-## Alternative: patch your own original file
+## Legacy one-way PowerShell script
 
-If you prefer not to download a complete replacement shader file, [`Apply-Fix.ps1`](./Apply-Fix.ps1) makes the same two functional changes to an **unmodified** local shader file. It requires the exact original function lines and creates a `.bak` backup.
+If you prefer not to download a complete replacement shader file, [`Apply-Fix.ps1`](./Apply-Fix.ps1) is the older script. It makes the same two functional changes to an **unmodified** local shader file. It requires the exact original function lines and creates a `.bak` backup.
 
 Run in Windows PowerShell, adjusting the file path to your own installation:
 

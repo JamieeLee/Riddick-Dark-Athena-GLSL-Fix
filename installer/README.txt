@@ -1,0 +1,36 @@
+RIDDICK   /   ASSAULT ON DARK ATHENA
+GLSL compatibility fix 1.1.0   |   Portable Windows patcher
+
+Close the game. Extract this ZIP and double-click RUN_PATCHER.cmd.
+Check the displayed path, especially if you have both Steam and GOG.
+Press B to browse for System\GL\HLInclude_GLSL.xrg or drag the game
+folder onto RUN_PATCHER.cmd. Choose 1 or 2 and type Y to confirm.
+
+1   Install
+    Replaces only the tex2DBias and texCubeBias helper definitions.
+    Keeps texture bias. Creates one HLInclude_GLSL.xrg.bak beside the
+    shader and reuses it. Also recognizes the earlier script's backup.
+    On a recognized patched shader with no backup, this option creates
+    a verified original backup without changing the installed shader.
+
+2   Restore
+    Restores the verified backup and keeps it for future use.
+    Without a backup, reverses both definitions and removes the two
+    comments if present in the project drop-in version. Verifies the
+    entire reconstructed shader before writing. Preserves LF or CRLF
+    when reconstructing. The shader must still exist.
+
+Only known original and patched versions are supported. A damaged or
+unrecognized backup stops the operation. Keep it separately for review.
+For missing or unknown game files use your game client's file verification
+after saving any custom modifications. If access is denied, check write
+permissions on System\GL. The launcher uses Windows PowerShell 5.1 with
+a process-only execution policy. It makes no permanent policy changes.
+
+The tool runs offline. It does not modify EXEs, DLLs, or driver settings.
+If the game already works, applying the fix is optional.
+Original shader SHA-256 (CRLF)
+7df9d100c87e554854a8ab1f11d2544aab52270e8aa205e2ea18055b5d5705ca
+
+Unofficial community project. See LICENSE for the patcher license.
+https://github.com/JamieeLee/Riddick-Dark-Athena-GLSL-Fix

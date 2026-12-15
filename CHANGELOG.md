@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.1.0 — In development
+
+- Added an offline Windows patcher with Steam and GOG detection and manual file selection.
+- Reuse a single verified backup and recover the original from either supported patch when the backup is missing.
+- Verify shader contents before replacement and after writing. Reject partial patches and damaged backups.
+- Added install and restore tests for CRLF and LF files.
+
 ## v1.0.0 — November 2026
 
 - Added a ready-to-use `HLInclude_GLSL.xrg` replacement file for drag-and-drop installation.

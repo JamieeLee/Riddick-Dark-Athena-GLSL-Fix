@@ -1,0 +1,182 @@
+#requires -Version 5.1
+param(
+    [string]$ShaderPath = '',
+    [ValidateSet('Menu','Status','Install','Restore')][string]$Action = 'Menu'
+)
+$ErrorActionPreference = 'Stop'
+$name = 'HLInclude_GLSL.xrg'
+$stockHash = '7DF9D100C87E554854A8AB1F11D2544AAB52270E8AA205E2EA18055B5D5705CA'
+$encoding = [Text.Encoding]::GetEncoding(28591) # reversible one-byte mapping
+$crlf = "`r`n"
+$notes = @(
+    '// Preserve fragment-stage LOD bias without defining stage-invalid GLSL 1.20 functions.'
+    '// GLSL 1.20 preprocessor directives must each fit on one line.'
+) -join $crlf
+$old2d = 'float4 tex2DBias(sampler2D _tex, float2 _st, float _bias) { return texture2D(_tex, _st, _bias); }'
+$oldCube = 'float4 texCubeBias(samplerCube _tex, float3 _str, float _bias) { return textureCube(_tex, _str, _bias); }'
+$new2d = '#define tex2DBias(_tex, _st, _bias) texture2D((_tex), (_st), (_bias))'
+$newCube = '#define texCubeBias(_tex, _str, _bias) textureCube((_tex), (_str), (_bias))'
+
+function Get-Digest([string]$Text) {
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try { return [BitConverter]::ToString($sha.ComputeHash($encoding.GetBytes($Text))).Replace('-','') }
+    finally { $sha.Dispose() }
+}
+
+function Read-Shader([string]$Path) {
+    $item = Get-Item -LiteralPath $Path -Force
+    if ($item.PSIsContainer -or $item.Length -gt 16384 -or
+        ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        throw "Unsupported file or link: $Path"
+    }
+    return $encoding.GetString([IO.File]::ReadAllBytes($Path))
+}
+
+function Get-ShaderState([string]$Text) {
+    # Compare the entire shader after normalizing line endings for identification.
+    $lfOnly = !$Text.Contains("`r")
+    $body = $Text.Replace($crlf,"`n").Replace("`n",$crlf)
+    $original = $body.Replace("$notes$crlf$new2d",$new2d).Replace($new2d,$old2d).Replace($newCube,$oldCube)
+    if ((Get-Digest $original) -ne $stockHash) { throw 'Unknown shader. No changes made.' }
+    $patched = $original.Replace($old2d,$new2d).Replace($oldCube,$newCube)
+    $dropIn = $patched.Replace($new2d,"$notes$crlf$new2d")
+    if ($lfOnly) {
+        $original = $original.Replace($crlf,"`n")
+        $patched = $patched.Replace($crlf,"`n")
+        $dropIn = $dropIn.Replace($crlf,"`n")
+    }
+    if ($Text -ceq $original) { $state = 'Original' }
+    elseif ($Text -ceq $patched) { $state = 'Patched' }
+    elseif ($Text -ceq $dropIn) { $state = 'Patched (drop-in)' }
+    else { throw 'Partial patch or inconsistent line endings. No changes made.' }
+    return @{State=$state; Original=$original; Patched=$patched}
+}
+
+function Write-Verified([string]$Path,[string]$Text,[string]$Expected) {
+    $temp = "$Path.$([guid]::NewGuid()).tmp"
+    try {
+        [IO.File]::WriteAllBytes($temp,$encoding.GetBytes($Text))
+        if ((Read-Shader $temp) -cne $Text) { throw 'Temporary file verification failed.' }
+        if ($Expected.Length -eq 0) {
+            [IO.File]::Move($temp,$Path) # never overwrite a backup
+        } else {
+            if ((Read-Shader $Path) -cne $Expected) { throw 'Shader changed during operation. Retry.' }
+            [IO.File]::Replace($temp,$Path,[System.Management.Automation.Language.NullString]::Value)
+        }
+        if ((Read-Shader $Path) -cne $Text) { throw "Verification failed. Check $Path" }
+    } finally {
+        if ([IO.File]::Exists($temp)) { [IO.File]::Delete($temp) }
+    }
+}
+
+function Invoke-Shader([string]$Path,[string]$Mode) {
+    if ([IO.Path]::GetFileName($Path) -ine $name) { throw "Choose $name." }
+    $before = Read-Shader $Path
+    $info = Get-ShaderState $before
+    $backup = "$Path.bak"
+    $exists = Test-Path -LiteralPath $backup
+    $description = 'Missing'
+    if ($exists) {
+        $saved = Read-Shader $backup
+        try { $backupState = (Get-ShaderState $saved).State } catch { throw "Unrecognized backup. Check $backup" }
+        if ($backupState -ne 'Original') { throw "Backup is not original. Check $backup" }
+        $description = 'Verified original'
+    }
+    Write-Host "Shader   $($info.State)"
+    Write-Host "Backup   $description"
+    if ($Mode -eq 'Status') { return }
+    if ($Mode -eq 'Install') {
+        if (!$exists) {
+            Write-Verified $backup $info.Original ''
+            Write-Host "Saved verified original to $backup"
+        }
+        if ($info.State -ne 'Original') { Write-Host 'Already installed.'; return }
+        $target = $info.Patched
+    } else {
+        if ($info.State -eq 'Original') { Write-Host 'Already original.'; return }
+        if ($exists) { $target = $saved }
+        else {
+            $target = $info.Original
+            Write-Host 'Reconstructed and verified the original shader from the installed fix.'
+        }
+    }
+    Write-Verified $Path $target $before
+    Write-Host "Verified result   $((Get-ShaderState $target).State)" -ForegroundColor Green
+}
+
+function Resolve-Shader([string]$InputPath) {
+    $base = [IO.Path]::GetFullPath($InputPath.Trim().Trim('"'))
+    if ([IO.File]::Exists($base) -and [IO.Path]::GetFileName($base) -ieq $name) { return $base }
+    foreach ($rel in @($name,"GL/$name","System/GL/$name")) {
+        $candidate = Join-Path $base $rel
+        if ([IO.File]::Exists($candidate)) { return $candidate }
+    }
+    throw "Could not find $name in $base"
+}
+
+function Find-Game {
+    $roots = @($PSScriptRoot, (Split-Path $PSScriptRoot -Parent))
+    foreach ($key in @('HKLM:\SOFTWARE\WOW6432Node\GOG.com\Games\1207659070','HKLM:\SOFTWARE\GOG.com\Games\1207659070')) {
+        $roots += (Get-ItemProperty -LiteralPath $key -ErrorAction SilentlyContinue).path
+    }
+    $steam = (Get-ItemProperty -LiteralPath 'HKCU:\Software\Valve\Steam' -ErrorAction SilentlyContinue).SteamPath
+    if ($steam) {
+        $libs = @($steam)
+        foreach ($line in (Get-Content -LiteralPath "$steam/steamapps/libraryfolders.vdf" -ErrorAction SilentlyContinue)) {
+            if ($line -match '"path"\s+"([^"]+)"') { $libs += $Matches[1].Replace('\\','\') }
+        }
+        foreach ($lib in $libs) {
+            foreach ($line in (Get-Content -LiteralPath "$lib/steamapps/appmanifest_9860.acf" -ErrorAction SilentlyContinue)) {
+                if ($line -match '"installdir"\s+"([^"]+)"') { $roots += "$lib/steamapps/common/$($Matches[1])" }
+            }
+        }
+    }
+    foreach ($root in $roots) {
+        if ($root) { try { return Resolve-Shader $root } catch { continue } }
+    }
+}
+
+function Select-Shader {
+    Add-Type -AssemblyName System.Windows.Forms
+    $dialog = New-Object System.Windows.Forms.OpenFileDialog
+    try {
+        $dialog.Title = 'Select System\GL\HLInclude_GLSL.xrg'
+        $dialog.Filter = "Riddick GLSL shader|$name"
+        if ($dialog.ShowDialog() -eq 'OK') { return Resolve-Shader $dialog.FileName }
+    } finally { $dialog.Dispose() }
+}
+
+if ($ShaderPath) { $file = Resolve-Shader $ShaderPath }
+elseif ($Action -ne 'Menu') { throw 'Specify -ShaderPath with a game folder or shader file.' }
+else { $file = Find-Game }
+if ($Action -ne 'Menu') { Invoke-Shader $file $Action; return }
+while ($true) {
+    Clear-Host
+    Write-Host 'RIDDICK    /    ASSAULT ON DARK ATHENA' -ForegroundColor Cyan
+    Write-Host "GLSL compatibility fix    1.1.0`n"
+    $ready = $false
+    if ($file) {
+        Write-Host "$file`n"
+        try { Invoke-Shader $file Status; $ready = $true }
+        catch { Write-Host $_.Exception.Message -ForegroundColor Yellow }
+    } else { Write-Host 'Browse to the shader in the game folder under System\GL.' }
+    if ($ready) {
+        Write-Host "`n  1   Install fix / ensure one backup"
+        Write-Host '  2   Restore original'
+    }
+    Write-Host '  B   Browse for shader'
+    Write-Host '  Q   Quit'
+    $choice = Read-Host "`nChoose"
+    if ($choice -eq 'Q') { return }
+    if ($choice -eq 'B') {
+        $selected = Select-Shader
+        if ($selected) { $file = $selected }
+    } elseif ($ready -and $choice -in @('1','2')) {
+        $mode = if ($choice -eq '1') { 'Install' } else { 'Restore' }
+        if ((Read-Host "Close the game first. $mode on the path shown above? [y/N]") -eq 'y') {
+            try { Invoke-Shader $file $mode }
+            catch { Write-Host $_.Exception.Message -ForegroundColor Yellow }
+            [void](Read-Host 'Press Enter to continue')
+        }
+    }
+}
