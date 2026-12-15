@@ -4,13 +4,13 @@ A small OpenGL shader compatibility fix for *The Chronicles of Riddick: Assault 
 
 Tested in-game on an NVIDIA GeForce RTX 4070 SUPER in November 2026. Other hardware and driver combinations have not yet been verified.
 
-## Portable Windows patcher (v1.1.1 development build)
+## Portable Windows patcher (v1.1.2 development build)
 
 If the game already runs correctly, the fix is optional. Close the game before changing the shader.
 
 1. Download this branch with **Code → Download ZIP** and extract it.
 2. Open [installer](./installer) and double-click **RUN_PATCHER.cmd**. Check the path, especially if both Steam and GOG copies are installed.
-3. Press **B** to select `System\GL\HLInclude_GLSL.xrg` manually if needed. You can also drag the game folder onto the launcher.
+3. Press **B** to open the detected folder in File Explorer with the shader selected. Press **C** to choose `System\GL\HLInclude_GLSL.xrg` manually if needed. You can also drag the game folder onto the launcher.
 4. Choose **1 Install** or **2 Uninstall** and type **Y** to confirm.
 
 **Install** saves one verified `HLInclude_GLSL.xrg.bak`. Repeat installs reuse it.

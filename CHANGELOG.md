@@ -1,6 +1,11 @@
 # Changelog
 
-## v1.1.1 — In development
+## v1.1.2 — In development
+
+- Browse opens the current shader folder in File Explorer and selects the shader.
+- Press C to choose another installation. The file picker starts in the current shader folder when available.
+
+## v1.1.1 — Development build
 
 - Simplified the menu to Install and Uninstall.
 - Uninstall verifies the restored shader before deleting the backup. It can also remove an identical backup left over from v1.1.0.

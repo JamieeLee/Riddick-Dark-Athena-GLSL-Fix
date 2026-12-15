@@ -149,10 +149,14 @@ function Find-Game {
     }
 }
 
-function Select-Shader {
+function Select-Shader([string]$Current) {
     Add-Type -AssemblyName System.Windows.Forms
     $dialog = New-Object System.Windows.Forms.OpenFileDialog
     try {
+        if ($Current) {
+            $dialog.InitialDirectory = [IO.Path]::GetDirectoryName($Current)
+            $dialog.FileName = $name
+        }
         $dialog.Title = 'Select System\GL\HLInclude_GLSL.xrg'
         $dialog.Filter = "Riddick GLSL shader|$name"
         if ($dialog.ShowDialog() -eq 'OK') { return Resolve-Shader $dialog.FileName }
@@ -166,24 +170,38 @@ if ($Action -ne 'Menu') { Invoke-Shader $file $Action; return }
 while ($true) {
     Clear-Host
     Write-Host 'RIDDICK    /    ASSAULT ON DARK ATHENA' -ForegroundColor Cyan
-    Write-Host "GLSL compatibility fix    1.1.1`n"
+    Write-Host "GLSL compatibility fix    1.1.2`n"
     $ready = $false
     if ($file) {
         Write-Host "$file`n"
         try { Invoke-Shader $file Status; $ready = $true }
         catch { Write-Host $_.Exception.Message -ForegroundColor Yellow }
-    } else { Write-Host 'Browse to the shader in the game folder under System\GL.' }
+    } else { Write-Host 'No installation detected. Select the shader under System\GL.' }
     if ($ready) {
         Write-Host "`n  1   Install"
         Write-Host '  2   Uninstall'
     }
-    Write-Host '  B   Browse'
+    if ($file) {
+        Write-Host '  B   Browse'
+        Write-Host '  C   Change installation'
+    } else { Write-Host '  C   Select installation' }
     Write-Host '  Q   Quit'
     $choice = Read-Host "`nChoose"
     if ($choice -eq 'Q') { return }
-    if ($choice -eq 'B') {
-        $selected = Select-Shader
-        if ($selected) { $file = $selected }
+    if ($choice -in @('B','C')) {
+        try {
+            if ($choice -eq 'B' -and $file) {
+                $path = [IO.Path]::GetFullPath($file)
+                if (![IO.File]::Exists($path)) { throw 'Shader missing. Press C to select an installation.' }
+                Start-Process -FilePath "$env:SystemRoot\explorer.exe" -ArgumentList ('/select,"{0}"' -f $path)
+            } else {
+                $selected = Select-Shader $file
+                if ($selected) { $file = $selected }
+            }
+        } catch {
+            Write-Host $_.Exception.Message -ForegroundColor Yellow
+            [void](Read-Host 'Press Enter to continue')
+        }
     } elseif ($ready -and $choice -in @('1','2')) {
         $mode = if ($choice -eq '1') { 'Install' } else { 'Uninstall' }
         if ((Read-Host "Close the game first. $mode on the path shown above? [y/N]") -eq 'y') {

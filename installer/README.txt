@@ -1,10 +1,12 @@
 RIDDICK   /   ASSAULT ON DARK ATHENA
-GLSL compatibility fix 1.1.1   |   Portable Windows patcher
+GLSL compatibility fix 1.1.2   |   Portable Windows patcher
 
 Close the game. Extract this ZIP and double-click RUN_PATCHER.cmd.
 Check the displayed path, especially if you have both Steam and GOG.
-Press B to browse for System\GL\HLInclude_GLSL.xrg or drag the game
-folder onto RUN_PATCHER.cmd. Choose 1 or 2 and type Y to confirm.
+B opens the detected System\GL folder with the shader selected.
+C selects a different installation or locates one manually.
+You can also drag the game folder onto RUN_PATCHER.cmd.
+Choose 1 or 2 and type Y to confirm.
 
 1   Install
     Replaces only the tex2DBias and texCubeBias helper definitions.
