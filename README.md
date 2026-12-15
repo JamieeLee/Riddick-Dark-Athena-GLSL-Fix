@@ -4,16 +4,20 @@ A small OpenGL shader compatibility fix for *The Chronicles of Riddick: Assault 
 
 Tested in-game on an NVIDIA GeForce RTX 4070 SUPER in November 2026. Other hardware and driver combinations have not yet been verified.
 
-## Portable Windows patcher (v1.1.0 development build)
+## Portable Windows patcher (v1.1.1 development build)
 
 If the game already runs correctly, the fix is optional. Close the game before changing the shader.
 
 1. Download this branch with **Code → Download ZIP** and extract it.
 2. Open [installer](./installer) and double-click **RUN_PATCHER.cmd**. Check the path, especially if both Steam and GOG copies are installed.
 3. Press **B** to select `System\GL\HLInclude_GLSL.xrg` manually if needed. You can also drag the game folder onto the launcher.
-4. Choose **1** to install or **2** to restore. Type **Y** to confirm.
+4. Choose **1 Install** or **2 Uninstall** and type **Y** to confirm.
 
-The patcher keeps one verified `HLInclude_GLSL.xrg.bak` alongside the shader and reuses it across installs and restores. If the backup is missing, it can reverse either supported fix and verify the reconstructed original against its SHA-256. Choose **1** on an already patched file to recreate a missing backup without changing the live shader.
+**Install** saves one verified `HLInclude_GLSL.xrg.bak`. Repeat installs reuse it.
+
+**Uninstall** restores the original, verifies it, then removes the backup. Run it on an original shader to clean up an identical backup left by v1.1.0.
+
+**Automatic recovery** works offline. If the backup is missing, Uninstall reverses the known edits from either the patcher or the drop-in shader, verifies the reconstructed original against its SHA-256 and writes it back.
 
 The shader must still exist. Unknown edits and invalid backups stop the operation. See [the patcher guide](./installer/README.txt) for recovery details.
 

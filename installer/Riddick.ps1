@@ -1,7 +1,7 @@
 #requires -Version 5.1
 param(
     [string]$ShaderPath = '',
-    [ValidateSet('Menu','Status','Install','Restore')][string]$Action = 'Menu'
+    [ValidateSet('Menu','Status','Install','Uninstall','Restore')][string]$Action = 'Menu'
 )
 $ErrorActionPreference = 'Stop'
 $name = 'HLInclude_GLSL.xrg'
@@ -75,33 +75,46 @@ function Invoke-Shader([string]$Path,[string]$Mode) {
     $info = Get-ShaderState $before
     $backup = "$Path.bak"
     $exists = Test-Path -LiteralPath $backup
-    $description = 'Missing'
+    $description = if ($info.State -eq 'Original') { 'None' } else { 'Missing (recovery available)' }
     if ($exists) {
         $saved = Read-Shader $backup
         try { $backupState = (Get-ShaderState $saved).State } catch { throw "Unrecognized backup. Check $backup" }
         if ($backupState -ne 'Original') { throw "Backup is not original. Check $backup" }
         $description = 'Verified original'
     }
-    Write-Host "Shader   $($info.State)"
-    Write-Host "Backup   $description"
-    if ($Mode -eq 'Status') { return }
-    if ($Mode -eq 'Install') {
-        if (!$exists) {
-            Write-Verified $backup $info.Original ''
-            Write-Host "Saved verified original to $backup"
-        }
-        if ($info.State -ne 'Original') { Write-Host 'Already installed.'; return }
-        $target = $info.Patched
-    } else {
-        if ($info.State -eq 'Original') { Write-Host 'Already original.'; return }
-        if ($exists) { $target = $saved }
-        else {
-            $target = $info.Original
-            Write-Host 'Reconstructed and verified the original shader from the installed fix.'
-        }
+    if ($Mode -eq 'Status') {
+        $status = if ($info.State -eq 'Original') { 'Not installed' } else { 'Installed' }
+        Write-Host "Fix      $status"
+        Write-Host "Backup   $description"
+        return
     }
-    Write-Verified $Path $target $before
-    Write-Host "Verified result   $((Get-ShaderState $target).State)" -ForegroundColor Green
+    if ($Mode -eq 'Install') {
+        if (!$exists) { Write-Verified $backup $info.Original '' }
+        if ($info.State -eq 'Original') { Write-Verified $Path $info.Patched $before }
+        Write-Host 'Installed. Backup verified.' -ForegroundColor Green
+        return
+    }
+
+    # Uninstall also accepts the previous command-line action Restore.
+    if ($info.State -eq 'Original') {
+        if (!$exists) { Write-Host 'Already uninstalled.'; return }
+        if ($before -cne $saved) { throw 'Original and backup differ. Both files preserved.' }
+    } elseif ($exists) {
+        Write-Verified $Path $saved $before
+    } else {
+        # Get-ShaderState verified the reconstructed shader against the stock hash.
+        Write-Verified $Path $info.Original $before
+        Write-Host 'Original recovered and verified.' -ForegroundColor Green
+        return
+    }
+
+    # Check both files again before deleting the one known backup.
+    if ((Read-Shader $Path) -cne $saved -or (Read-Shader $backup) -cne $saved) {
+        throw 'File changed during verification. Backup retained.'
+    }
+    try { [IO.File]::Delete($backup) }
+    catch { throw "Original verified. Backup cleanup failed. Retry Uninstall. $backup" }
+    Write-Host 'Uninstalled. Backup removed.' -ForegroundColor Green
 }
 
 function Resolve-Shader([string]$InputPath) {
@@ -153,7 +166,7 @@ if ($Action -ne 'Menu') { Invoke-Shader $file $Action; return }
 while ($true) {
     Clear-Host
     Write-Host 'RIDDICK    /    ASSAULT ON DARK ATHENA' -ForegroundColor Cyan
-    Write-Host "GLSL compatibility fix    1.1.0`n"
+    Write-Host "GLSL compatibility fix    1.1.1`n"
     $ready = $false
     if ($file) {
         Write-Host "$file`n"
@@ -161,10 +174,10 @@ while ($true) {
         catch { Write-Host $_.Exception.Message -ForegroundColor Yellow }
     } else { Write-Host 'Browse to the shader in the game folder under System\GL.' }
     if ($ready) {
-        Write-Host "`n  1   Install fix / ensure one backup"
-        Write-Host '  2   Restore original'
+        Write-Host "`n  1   Install"
+        Write-Host '  2   Uninstall'
     }
-    Write-Host '  B   Browse for shader'
+    Write-Host '  B   Browse'
     Write-Host '  Q   Quit'
     $choice = Read-Host "`nChoose"
     if ($choice -eq 'Q') { return }
@@ -172,7 +185,7 @@ while ($true) {
         $selected = Select-Shader
         if ($selected) { $file = $selected }
     } elseif ($ready -and $choice -in @('1','2')) {
-        $mode = if ($choice -eq '1') { 'Install' } else { 'Restore' }
+        $mode = if ($choice -eq '1') { 'Install' } else { 'Uninstall' }
         if ((Read-Host "Close the game first. $mode on the path shown above? [y/N]") -eq 'y') {
             try { Invoke-Shader $file $mode }
             catch { Write-Host $_.Exception.Message -ForegroundColor Yellow }

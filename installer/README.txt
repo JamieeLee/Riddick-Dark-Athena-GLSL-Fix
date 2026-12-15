@@ -1,5 +1,5 @@
 RIDDICK   /   ASSAULT ON DARK ATHENA
-GLSL compatibility fix 1.1.0   |   Portable Windows patcher
+GLSL compatibility fix 1.1.1   |   Portable Windows patcher
 
 Close the game. Extract this ZIP and double-click RUN_PATCHER.cmd.
 Check the displayed path, especially if you have both Steam and GOG.
@@ -13,12 +13,12 @@ folder onto RUN_PATCHER.cmd. Choose 1 or 2 and type Y to confirm.
     On a recognized patched shader with no backup, this option creates
     a verified original backup without changing the installed shader.
 
-2   Restore
-    Restores the verified backup and keeps it for future use.
-    Without a backup, reverses both definitions and removes the two
-    comments if present in the project drop-in version. Verifies the
-    entire reconstructed shader before writing. Preserves LF or CRLF
-    when reconstructing. The shader must still exist.
+2   Uninstall
+    Restores and verifies the original, then removes the backup.
+    Also removes an identical backup left after a v1.1.0 restore.
+    With no backup, recovery automatically reverses the known shader
+    changes and verifies the entire original before writing it back.
+    Both patch versions are supported offline. The shader must exist.
 
 Only known original and patched versions are supported. A damaged or
 unrecognized backup stops the operation. Keep it separately for review.

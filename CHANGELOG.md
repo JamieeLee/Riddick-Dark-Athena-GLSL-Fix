@@ -1,6 +1,12 @@
 # Changelog
 
-## v1.1.0 — In development
+## v1.1.1 — In development
+
+- Simplified the menu to Install and Uninstall.
+- Uninstall verifies the restored shader before deleting the backup. It can also remove an identical backup left over from v1.1.0.
+- Show recovery availability when an installed fix has no backup. Uninstall recovers the original automatically.
+
+## v1.1.0 — Development build
 
 - Added an offline Windows patcher with Steam and GOG detection and manual file selection.
 - Reuse a single verified backup and recover the original from either supported patch when the backup is missing.

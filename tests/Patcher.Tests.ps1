@@ -29,31 +29,43 @@ foreach($eol in @("`r`n","`n")){
  Check ($p.Contains('#define tex2DBias') -and $p.Contains('#define texCubeBias') -and [IO.File]::ReadAllText($b) -ceq $o) 'install and original backup'
  $stamp=[IO.File]::GetLastWriteTimeUtc($b)
  Run Install
- Check ([IO.File]::ReadAllText($f) -ceq $p) 'repeat install'
+ Check ([IO.File]::ReadAllText($f) -ceq $p -and [IO.File]::GetLastWriteTimeUtc($b) -eq $stamp -and [IO.Directory]::GetFiles($dir).Count -eq 2) 'repeat install keeps one backup'
+ Run Uninstall
+ Check ([IO.File]::ReadAllText($f) -ceq $o -and ![IO.File]::Exists($b)) 'restore and remove backup'
+ Run Uninstall
+ Check ([IO.File]::ReadAllText($f) -ceq $o -and ![IO.File]::Exists($b)) 'repeat uninstall'
+ [IO.File]::WriteAllText($b,$o)
+ Run Uninstall
+ Check (![IO.File]::Exists($b) -and [IO.File]::ReadAllText($f) -ceq $o) 'clean leftover backup from 1.1.0'
+ [IO.File]::WriteAllText($b,$orig)
+ [IO.File]::WriteAllText($f,$orig.Replace("`r`n","`n"))
+ Check ((Reject Uninstall) -and [IO.File]::ReadAllText($b) -ceq $orig) 'retain differing backup'
+ [IO.File]::Delete($b)
+ [IO.File]::WriteAllText($f,$o)
+ 1..5 | ForEach-Object {Run Install;Run Uninstall}
+ Check ([IO.Directory]::GetFiles($dir).Count -eq 1 -and [IO.File]::ReadAllText($f) -ceq $o) 'five clean cycles'
+ Run Install
  Run Restore
- Run Restore
- Check ([IO.File]::ReadAllText($f) -ceq $o) 'repeat restore'
- 1..5 | ForEach-Object {Run Install;Run Restore}
- Check ([IO.File]::GetLastWriteTimeUtc($b) -eq $stamp -and [IO.Directory]::GetFiles($dir).Count -eq 2) 'five cycles, same single backup'
+ Check (![IO.File]::Exists($b) -and [IO.File]::ReadAllText($f) -ceq $o) 'legacy restore action'
  Run Install
  [IO.File]::Delete($b)
- Run Restore
- Check ([IO.File]::ReadAllText($f) -ceq $o) 'restore without backup'
+ Run Uninstall
+ Check ([IO.File]::ReadAllText($f) -ceq $o -and ![IO.File]::Exists($b)) 'recover without backup'
  [IO.File]::WriteAllText($f,$d)
- Run Restore
+ Run Uninstall
  Check ([IO.File]::ReadAllText($f) -ceq $o) 'drop-in without backup'
  [IO.File]::WriteAllText($f,$d)
  Run Install
  Check ([IO.File]::ReadAllText($b) -ceq $o -and [IO.File]::ReadAllText($f) -ceq $d) 'recover missing backup'
  [IO.File]::WriteAllText($b,'corrupt')
- Check ((Reject Restore) -and [IO.File]::ReadAllText($b) -ceq 'corrupt' -and [IO.File]::ReadAllText($f) -ceq $d) 'reject damaged backup'
+ Check ((Reject Uninstall) -and [IO.File]::ReadAllText($b) -ceq 'corrupt' -and [IO.File]::ReadAllText($f) -ceq $d) 'reject damaged backup'
  [IO.File]::WriteAllText($b,$p)
  Check (Reject Install) 'reject patched backup'
  [IO.File]::Delete($b)
  [IO.File]::WriteAllText($f,"$p extra")
- Check ((Reject Restore) -and (Reject Install)) 'reject other edits'
+ Check ((Reject Uninstall) -and (Reject Install)) 'reject other edits'
  [IO.File]::WriteAllText($f,$p.Replace('#define texCubeBias','// missing'))
- Check ((Reject Restore) -and ![IO.File]::Exists($b)) 'reject partial shader'
+ Check ((Reject Uninstall) -and ![IO.File]::Exists($b)) 'reject partial shader'
 }
 
 } finally { Remove-Item -LiteralPath $game -Recurse -Force }
