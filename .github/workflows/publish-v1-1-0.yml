@@ -1,0 +1,24 @@
+name: Publish v1.1.0
+on:
+  push:
+    branches: [dev]
+    paths: ['.github/workflows/publish-v1-1-0.yml']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ed70c8f94e361efd7c7b7f66a93b0ee1574bde57
+          persist-credentials: false
+      - name: Package and publish the tested build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          zip -j Riddick_Dark_Athena_GLSL_Fix_v1.1.0.zip installer/RUN_PATCHER.cmd installer/Riddick.ps1 installer/README.txt LICENSE
+          gh release create v1.1.0 Riddick_Dark_Athena_GLSL_Fix_v1.1.0.zip --target ed70c8f94e361efd7c7b7f66a93b0ee1574bde57 --title 'v1.1.0 — Portable GLSL Compatibility Fix Installer' --notes 'Download and extract Riddick_Dark_Athena_GLSL_Fix_v1.1.0.zip, then run RUN_PATCHER.cmd with the game closed.
+
+The offline installer detects Steam, GOG and custom installations. Install saves one verified backup. Uninstall restores the original shader and removes the backup after verification. If the backup is missing, the installer can reverse either supported patch. The shader fix itself is unchanged.'
