@@ -1,10 +1,16 @@
 RIDDICK   /   ASSAULT ON DARK ATHENA
-GLSL compatibility fix 1.1.2   |   Portable Windows patcher
+GLSL compatibility fix 1.1.3   |   Portable Windows patcher
 
 Close the game. Extract this ZIP and double-click RUN_PATCHER.cmd.
-Check the displayed path, especially if you have both Steam and GOG.
-B opens the detected System\GL folder with the shader selected.
-C selects a different installation or locates one manually.
+Steam and GOG are checked first. If neither has the shader, the patcher
+searches local fixed and removable drives for System\GL\HLInclude_GLSL.xrg.
+This can take several minutes. Inaccessible folders and links are skipped.
+One match opens directly. Choose a number if several copies are found.
+Check the path before installing or uninstalling.
+
+B opens the shader folder with the file selected.
+C switches installations when multiple copies are available.
+S scans drives for additional copies, including custom installations.
 You can also drag the game folder onto RUN_PATCHER.cmd.
 Choose 1 or 2 and type Y to confirm.
 

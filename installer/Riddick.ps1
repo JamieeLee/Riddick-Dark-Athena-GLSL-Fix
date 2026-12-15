@@ -127,76 +127,138 @@ function Resolve-Shader([string]$InputPath) {
     throw "Could not find $name in $base"
 }
 
-function Find-Game {
-    $roots = @($PSScriptRoot, (Split-Path $PSScriptRoot -Parent))
-    foreach ($key in @('HKLM:\SOFTWARE\WOW6432Node\GOG.com\Games\1207659070','HKLM:\SOFTWARE\GOG.com\Games\1207659070')) {
-        $roots += (Get-ItemProperty -LiteralPath $key -ErrorAction SilentlyContinue).path
-    }
+function Find-RegisteredGame {
     $steam = (Get-ItemProperty -LiteralPath 'HKCU:\Software\Valve\Steam' -ErrorAction SilentlyContinue).SteamPath
     if ($steam) {
         $libs = @($steam)
-        foreach ($line in (Get-Content -LiteralPath "$steam/steamapps/libraryfolders.vdf" -ErrorAction SilentlyContinue)) {
+        foreach ($line in (Get-Content -LiteralPath "$steam/steamapps/libraryfolders.vdf" -Encoding UTF8 -ErrorAction SilentlyContinue)) {
             if ($line -match '"path"\s+"([^"]+)"') { $libs += $Matches[1].Replace('\\','\') }
         }
-        foreach ($lib in $libs) {
-            foreach ($line in (Get-Content -LiteralPath "$lib/steamapps/appmanifest_9860.acf" -ErrorAction SilentlyContinue)) {
-                if ($line -match '"installdir"\s+"([^"]+)"') { $roots += "$lib/steamapps/common/$($Matches[1])" }
+        foreach ($lib in ($libs | Select-Object -Unique)) {
+            foreach ($line in (Get-Content -LiteralPath "$lib/steamapps/appmanifest_9860.acf" -Encoding UTF8 -ErrorAction SilentlyContinue)) {
+                if ($line -match '"installdir"\s+"([^"]+)"') {
+                    Get-Installation "$lib/steamapps/common/$($Matches[1])" 'Steam'
+                }
             }
         }
     }
-    foreach ($root in $roots) {
-        if ($root) { try { return Resolve-Shader $root } catch { continue } }
+    foreach ($key in @('HKLM:\SOFTWARE\WOW6432Node\GOG.com\Games\1207659070','HKLM:\SOFTWARE\GOG.com\Games\1207659070')) {
+        $root = (Get-ItemProperty -LiteralPath $key -ErrorAction SilentlyContinue).path
+        if ($root) { Get-Installation $root 'GOG' }
     }
 }
 
-function Select-Shader([string]$Current) {
-    Add-Type -AssemblyName System.Windows.Forms
-    $dialog = New-Object System.Windows.Forms.OpenFileDialog
+function Get-Installation([string]$Root,[string]$Source) {
     try {
-        if ($Current) {
-            $dialog.InitialDirectory = [IO.Path]::GetDirectoryName($Current)
-            $dialog.FileName = $name
-        }
-        $dialog.Title = 'Select System\GL\HLInclude_GLSL.xrg'
-        $dialog.Filter = "Riddick GLSL shader|$name"
-        if ($dialog.ShowDialog() -eq 'OK') { return Resolve-Shader $dialog.FileName }
-    } finally { $dialog.Dispose() }
+        $path = [IO.Path]::GetFullPath([IO.Path]::Combine($Root,'System','GL',$name))
+        if ([IO.File]::Exists($path)) { [pscustomobject]@{Source=$Source; Path=$path} }
+    } catch { return }
 }
 
-if ($ShaderPath) { $file = Resolve-Shader $ShaderPath }
-elseif ($Action -ne 'Menu') { throw 'Specify -ShaderPath with a game folder or shader file.' }
-else { $file = Find-Game }
-if ($Action -ne 'Menu') { Invoke-Shader $file $Action; return }
+function Get-LocalRoots {
+    foreach ($drive in [IO.DriveInfo]::GetDrives()) {
+        if ($drive.DriveType -in @('Fixed','Removable') -and $drive.IsReady) { $drive.RootDirectory.FullName }
+    }
+}
+
+function Find-CustomGame {
+    # Walk directories only. Never descend into junctions or symbolic links.
+    $pending = New-Object 'System.Collections.Generic.Stack[System.IO.DirectoryInfo]'
+    foreach ($root in Get-LocalRoots) {
+        Write-Host "Searching $root for Riddick..." -ForegroundColor Cyan
+        $pending.Push([IO.DirectoryInfo]::new($root))
+        while ($pending.Count) {
+            $dir = $pending.Pop()
+            try { $children = $dir.GetDirectories() } catch { continue }
+            foreach ($child in $children) {
+                if ($child.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }
+                if ($child.Name -in @('$Recycle.Bin','System Volume Information')) { continue }
+                if ($child.Name -eq 'System') { Get-Installation $dir.FullName 'Custom' }
+                $pending.Push($child)
+            }
+        }
+    }
+}
+
+function Get-Installations([string]$Explicit,[switch]$Scan) {
+    $found = @(Find-RegisteredGame)
+    if ($Explicit -and [IO.File]::Exists($Explicit)) {
+        $found += [pscustomobject]@{Source='Custom'; Path=$Explicit}
+    }
+    if ($Scan -or !$found.Count) { $found += @(Find-CustomGame) }
+    $seen = @{}
+    foreach ($game in $found) {
+        if (!$seen.ContainsKey($game.Path)) {
+            $seen[$game.Path] = $true
+            $game
+        }
+    }
+}
+
+function Select-Installation($Games,[string]$Current) {
+    Write-Host 'Select installation' -ForegroundColor Cyan
+    for ($i=0; $i -lt $Games.Count; $i++) {
+        $mark = if ($Games[$i].Path -eq $Current) { ' (current)' } else { '' }
+        Write-Host "  $($i+1)   $($Games[$i].Source)$mark    $($Games[$i].Path)"
+    }
+    while ($true) {
+        $answer = Read-Host 'Number or Q to cancel'
+        if ($answer -eq 'Q' -or !$answer) { return $Current }
+        $index = 0
+        if ([int]::TryParse($answer,[ref]$index) -and $index -ge 1 -and $index -le $Games.Count) {
+            return $Games[$index-1].Path
+        }
+    }
+}
+
+if ($Action -ne 'Menu') {
+    if (!$ShaderPath) { throw 'Specify -ShaderPath with a game folder or shader file.' }
+    Invoke-Shader (Resolve-Shader $ShaderPath) $Action
+    return
+}
+$explicitPath = if ($ShaderPath) { Resolve-Shader $ShaderPath }
+$games = @(Get-Installations $explicitPath)
+$file = $explicitPath
+if (!$file -and $games.Count -eq 1) { $file = $games[0].Path }
+elseif (!$file -and $games.Count -gt 1) {
+    $file = Select-Installation $games ''
+    if (!$file) { return }
+}
 while ($true) {
     Clear-Host
     Write-Host 'RIDDICK    /    ASSAULT ON DARK ATHENA' -ForegroundColor Cyan
-    Write-Host "GLSL compatibility fix    1.1.2`n"
+    Write-Host "GLSL compatibility fix    1.1.3`n"
     $ready = $false
     if ($file) {
         Write-Host "$file`n"
         try { Invoke-Shader $file Status; $ready = $true }
         catch { Write-Host $_.Exception.Message -ForegroundColor Yellow }
-    } else { Write-Host 'No installation detected. Select the shader under System\GL.' }
+    } else { Write-Host 'No installation found. Rescan or drag the game folder onto RUN_PATCHER.cmd.' }
     if ($ready) {
         Write-Host "`n  1   Install"
         Write-Host '  2   Uninstall'
     }
     if ($file) {
         Write-Host '  B   Browse'
-        Write-Host '  C   Change installation'
-    } else { Write-Host '  C   Select installation' }
+        if ($games.Count -gt 1) { Write-Host '  C   Change installation' }
+    }
+    Write-Host '  S   Scan drives'
     Write-Host '  Q   Quit'
     $choice = Read-Host "`nChoose"
     if ($choice -eq 'Q') { return }
-    if ($choice -in @('B','C')) {
+    if ($choice -in @('B','C','S')) {
         try {
             if ($choice -eq 'B' -and $file) {
                 $path = [IO.Path]::GetFullPath($file)
-                if (![IO.File]::Exists($path)) { throw 'Shader missing. Press C to select an installation.' }
+                if (![IO.File]::Exists($path)) { throw 'Shader missing. Press S to rescan.' }
                 Start-Process -FilePath "$env:SystemRoot\explorer.exe" -ArgumentList ('/select,"{0}"' -f $path)
-            } else {
-                $selected = Select-Shader $file
-                if ($selected) { $file = $selected }
+            } elseif ($choice -eq 'C' -and $games.Count -gt 1) {
+                $file = Select-Installation $games $file
+            } elseif ($choice -eq 'S') {
+                $games = @(Get-Installations $file -Scan)
+                if ($games.Count -gt 1) { $file = Select-Installation $games $file }
+                elseif ($games.Count -eq 1) { $file = $games[0].Path }
+                else { $file = $null }
             }
         } catch {
             Write-Host $_.Exception.Message -ForegroundColor Yellow

@@ -1,6 +1,12 @@
 # Changelog
 
-## v1.1.2 — In development
+## v1.1.3 — In development
+
+- Check Steam and GOG first. Search local drives automatically when neither finds a shader.
+- Choose among detected copies by number. Show C only for multiple installs. Use S to rescan drives.
+- Ignore loose shader files during automatic detection.
+
+## v1.1.2 — Development build
 
 - Browse opens the current shader folder in File Explorer and selects the shader.
 - Press C to choose another installation. The file picker starts in the current shader folder when available.

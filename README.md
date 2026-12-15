@@ -4,13 +4,13 @@ A small OpenGL shader compatibility fix for *The Chronicles of Riddick: Assault 
 
 Tested in-game on an NVIDIA GeForce RTX 4070 SUPER in November 2026. Other hardware and driver combinations have not yet been verified.
 
-## Portable Windows patcher (v1.1.2 development build)
+## Portable Windows patcher (v1.1.3 development build)
 
 If the game already runs correctly, the fix is optional. Close the game before changing the shader.
 
 1. Download this branch with **Code → Download ZIP** and extract it.
-2. Open [installer](./installer) and double-click **RUN_PATCHER.cmd**. Check the path, especially if both Steam and GOG copies are installed.
-3. Press **B** to open the detected folder in File Explorer with the shader selected. Press **C** to choose `System\GL\HLInclude_GLSL.xrg` manually if needed. You can also drag the game folder onto the launcher.
+2. Open [installer](./installer) and double-click **RUN_PATCHER.cmd**. The patcher checks Steam libraries and GOG first. If neither has the shader, it searches local fixed and removable drives for `System\GL\HLInclude_GLSL.xrg`. This can take several minutes.
+3. One match opens directly. For multiple matches, choose a number and use **C** to switch copies later. **B** opens the current shader folder. **S** scans drives for additional custom installations. You can also drag a game folder onto the launcher.
 4. Choose **1 Install** or **2 Uninstall** and type **Y** to confirm.
 
 **Install** saves one verified `HLInclude_GLSL.xrg.bak`. Repeat installs reuse it.
@@ -21,7 +21,7 @@ If the game already runs correctly, the fix is optional. Close the game before c
 
 The shader must still exist. Unknown edits and invalid backups stop the operation. See [the patcher guide](./installer/README.txt) for recovery details.
 
-The launcher uses Windows PowerShell 5.1. The [automated tests](./tests/Patcher.Tests.ps1) run on temporary files. The Windows launcher, game detection and file picker still need Windows testing.
+The launcher uses Windows PowerShell 5.1. The [automated tests](./tests/Patcher.Tests.ps1) run on temporary files. The [detection tests](./tests/Detection.Tests.ps1) simulate registry entries and drives. Live Windows detection still needs testing.
 
 ## Manual installation — replace one file
 
