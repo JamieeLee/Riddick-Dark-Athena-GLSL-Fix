@@ -227,7 +227,7 @@ elseif (!$file -and $games.Count -gt 1) {
 while ($true) {
     Clear-Host
     Write-Host 'RIDDICK    /    ASSAULT ON DARK ATHENA' -ForegroundColor Cyan
-    Write-Host "GLSL compatibility fix    1.1.3`n"
+    Write-Host "GLSL compatibility fix    1.1.0`n"
     $ready = $false
     if ($file) {
         Write-Host "$file`n"

@@ -1,28 +1,12 @@
 # Changelog
 
-## v1.1.3 — In development
+## v1.1.0 — December 2026
 
-- Check Steam and GOG first. Search local drives automatically when neither finds a shader.
-- Choose among detected copies by number. Show C only for multiple installs. Use S to rescan drives.
-- Ignore loose shader files during automatic detection.
-
-## v1.1.2 — Development build
-
-- Browse opens the current shader folder in File Explorer and selects the shader.
-- Press C to choose another installation. The file picker starts in the current shader folder when available.
-
-## v1.1.1 — Development build
-
-- Simplified the menu to Install and Uninstall.
-- Uninstall verifies the restored shader before deleting the backup. It can also remove an identical backup left over from v1.1.0.
-- Show recovery availability when an installed fix has no backup. Uninstall recovers the original automatically.
-
-## v1.1.0 — Development build
-
-- Added an offline Windows patcher with Steam and GOG detection and manual file selection.
-- Reuse a single verified backup and recover the original from either supported patch when the backup is missing.
-- Verify shader contents before replacement and after writing. Reject partial patches and damaged backups.
-- Added install and restore tests for CRLF and LF files.
+- Added a portable Windows installer for the existing GLSL fix. Run `RUN_PATCHER.cmd` to install or uninstall.
+- Detect Steam and GOG installations first, then search local drives if needed. Choose between detected copies and open the selected shader folder in Explorer.
+- Save one verified original backup. Uninstall verifies the restored shader before removing the backup.
+- Recover the original offline if the backup is missing and either supported patch is installed.
+- Added automated tests for installation, cleanup, recovery and game detection.
 
 ## v1.0.0 — November 2026
 

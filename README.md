@@ -4,24 +4,24 @@ A small OpenGL shader compatibility fix for *The Chronicles of Riddick: Assault 
 
 Tested in-game on an NVIDIA GeForce RTX 4070 SUPER in November 2026. Other hardware and driver combinations have not yet been verified.
 
-## Portable Windows patcher (v1.1.3 development build)
+## Portable Windows patcher (v1.1.0)
 
 If the game already runs correctly, the fix is optional. Close the game before changing the shader.
 
-1. Download this branch with **Code → Download ZIP** and extract it.
-2. Open [installer](./installer) and double-click **RUN_PATCHER.cmd**. The patcher checks Steam libraries and GOG first. If neither has the shader, it searches local fixed and removable drives for `System\GL\HLInclude_GLSL.xrg`. This can take several minutes.
+1. Download [Riddick_Dark_Athena_GLSL_Fix_v1.1.0.zip](https://github.com/JamieeLee/Riddick-Dark-Athena-GLSL-Fix/releases/tag/v1.1.0) from the release assets and extract it.
+2. Double-click **RUN_PATCHER.cmd**. In the source repository, it is in [installer](./installer). The patcher checks Steam libraries and GOG first. If neither has the shader, it searches local fixed and removable drives for `System\GL\HLInclude_GLSL.xrg`. This can take several minutes.
 3. One match opens directly. For multiple matches, choose a number and use **C** to switch copies later. **B** opens the current shader folder. **S** scans drives for additional custom installations. You can also drag a game folder onto the launcher.
 4. Choose **1 Install** or **2 Uninstall** and type **Y** to confirm.
 
 **Install** saves one verified `HLInclude_GLSL.xrg.bak`. Repeat installs reuse it.
 
-**Uninstall** restores the original, verifies it, then removes the backup. Run it on an original shader to clean up an identical backup left by v1.1.0.
+**Uninstall** restores the original, verifies it, then removes the backup. Run it on an original shader to clean up an identical backup left by an earlier test build.
 
 **Automatic recovery** works offline. If the backup is missing, Uninstall reverses the known edits from either the patcher or the drop-in shader, verifies the reconstructed original against its SHA-256 and writes it back.
 
 The shader must still exist. Unknown edits and invalid backups stop the operation. See [the patcher guide](./installer/README.txt) for recovery details.
 
-The launcher uses Windows PowerShell 5.1. The [automated tests](./tests/Patcher.Tests.ps1) run on temporary files. The [detection tests](./tests/Detection.Tests.ps1) simulate registry entries and drives. Live Windows detection still needs testing.
+The launcher uses Windows PowerShell 5.1. The [automated tests](./tests/Patcher.Tests.ps1) run on temporary files. The [detection tests](./tests/Detection.Tests.ps1) simulate registry entries and drives. The developer confirmed the patcher worked on Windows. Other installation layouts remain unverified.
 
 ## Manual installation — replace one file
 
